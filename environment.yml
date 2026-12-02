@@ -10,6 +10,10 @@ dependencies:
   - matplotlib>=3.9
   - seaborn>=0.13
   - scipy>=1.14
+<<<<<<< HEAD
+=======
+  - statsmodels>=0.14
+>>>>>>> origin/main
   # Development tools
   - jupyterlab
   - ipykernel
@@ -20,6 +24,9 @@ dependencies:
   - pip
   - pip:
       - nbmake
+<<<<<<< HEAD
       - pyfixest>=0.30
       - linearmodels>=6.1
       - econml>=0.16
+=======
+>>>>>>> origin/main
