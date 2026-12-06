@@ -372,34 +372,42 @@ def plot_village_design(df=None, price=None):
 # --------------------------------------------------------------------------
 
 
-def plot_simulated_estimates(estimates, true_effect):
-    """Figure 6.1: sampling distribution of the Knowledge slope under random assignment.
+def plot_simulated_estimates(estimates_by_lambda, true_effect):
+    """Figure 6.1: sampling distributions of the Knowledge slope as lambda rises.
 
     Parameters
     ----------
-    estimates : array-like
-        Slope estimates, one per simulation.
+    estimates_by_lambda : dict
+        ``{lam: array of slope estimates}``.
     true_effect : float
         The coefficient built into the simulated outcomes.
     """
-    estimates = np.asarray(estimates)
+    data = {lam: np.asarray(d) for lam, d in estimates_by_lambda.items()}
+    values = np.concatenate(list(data.values()))
+    bins = np.linspace(values.min(), values.max(), 110)
+    colors = plt.cm.viridis(np.linspace(0.1, 1.0, len(data)))
 
-    fig, ax = plt.subplots(figsize=(9, 4.6))
-    ax.hist(
-        estimates, bins=30, color=AQUA, alpha=0.75, label="Estimates", edgecolor="black"
-    )
-    ax.axvline(
-        estimates.mean(), color=RED, lw=2.5, label=f"Mean = {estimates.mean():.3f}"
-    )
+    fig, ax = plt.subplots(figsize=(11, 4.6))
+    for (lam, d), color in zip(data.items(), colors, strict=True):
+        ax.hist(
+            d,
+            bins=bins,
+            color=color,
+            alpha=0.6,
+            edgecolor=INK,
+            linewidth=0.4,
+            label=rf"$\lambda$ = {lam:g} (mean {d.mean():.3f})",
+        )
     ax.axvline(
         true_effect,
-        color=INK,
+        color=RED,
         ls="--",
-        lw=1.6,
+        lw=2,
         label=f"True effect = {true_effect:.3f}",
     )
     ax.grid(False)
-    ax.set_xlabel(r"Estimated effect of Knowledge on take-up ($\beta_0$)")
+    ax.set_title("Figure 6.1. Sampling distributions as dependence increases")
+    ax.set_xlabel(r"Estimated effect of Knowledge on take-up ($\hat{\beta}$)")
     ax.set_ylabel("Number of simulations")
     ax.legend(loc="upper right")
     fig.tight_layout()
@@ -407,7 +415,7 @@ def plot_simulated_estimates(estimates, true_effect):
 
 
 def plot_sample_size_convergence(sample_sizes, estimates_by_size, true_effect):
-    """Figure 6.2: the estimates concentrate on the truth as the sample grows.
+    """Figure 6.3: the spread shrinks as the sample grows; compare with the truth.
 
     Left: one histogram per sample size, drawn on common bins. Right: the standard
     deviation of the estimates against a 1/sqrt(n) reference line anchored at the
@@ -448,7 +456,7 @@ def plot_sample_size_convergence(sample_sizes, estimates_by_size, true_effect):
     )
     ax.grid(False)
     ax.set_title("Sampling distributions by sample size")
-    ax.set_xlabel(r"Estimated effect of Knowledge on take-up ($\beta_0$)")
+    ax.set_xlabel(r"Estimated effect of Knowledge on take-up ($\hat{\beta}$)")
     ax.set_ylabel("Number of simulations")
     ax.legend(loc="upper right")
 
@@ -469,7 +477,41 @@ def plot_sample_size_convergence(sample_sizes, estimates_by_size, true_effect):
     ax2.legend(loc="upper right")
 
     fig.suptitle(
-        "Figure 6.2. Convergence as the sample size grows",
+        "Figure 6.3. Convergence as the sample size grows",
+        x=0.01,
+        ha="left",
+        fontsize=11,
+        fontweight="bold",
+    )
+    fig.tight_layout()
+    return fig
+
+
+def plot_selection_bias(results):
+    """Figure 6.2: bias and CI coverage as Knowledge depends more on Y0.
+
+    Parameters
+    ----------
+    results : pandas.DataFrame
+        Output of ``run_selection_simulation``: ``corr``, ``bias``, ``coverage``.
+    """
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(13, 4.6))
+    ax.plot(results["corr"], results["bias"], marker="o", ms=7, color=BLUE)
+    ax.axhline(0, color=INK, ls="--", lw=1.2)
+    ax.set_title("Bias of the estimate")
+    ax.set_ylabel(r"Mean estimate $-\ \beta_0$")
+
+    ax2.plot(results["corr"], results["coverage"], marker="o", ms=7, color=ORANGE)
+    ax2.axhline(0.95, color=INK, ls="--", lw=1.2, label="Nominal 95%")
+    ax2.set_title("Coverage of the 95% confidence interval")
+    ax2.set_ylabel("Share of intervals containing the truth")
+    ax2.set_ylim(-0.02, 1.02)
+    ax2.legend(loc="upper right")
+
+    for a in (ax, ax2):
+        a.set_xlabel("Within-village correlation of Knowledge and $Y_0$")
+    fig.suptitle(
+        "Figure 6.2. The estimator when identification fails",
         x=0.01,
         ha="left",
         fontsize=11,
